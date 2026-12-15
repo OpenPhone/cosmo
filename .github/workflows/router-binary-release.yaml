@@ -5,8 +5,7 @@ on:
   #workflow_dispatch:
 
 permissions:
-  contents: write
-  packages: write
+  contents: write # attach binaries to the release
 
 jobs:
   releases-matrix:

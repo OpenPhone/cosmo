@@ -15,11 +15,6 @@ concurrency:
   group: ${{github.workflow}}-${{github.head_ref}}
   cancel-in-progress: true
 
-permissions:
-  contents: read # for actions/checkout to fetch code
-  pull-requests: write # required for adding pull request comments
-  packages: write # required for publishing packages
-
 env:
   CI: true
   ROUTER_REGISTRATION: false
@@ -29,6 +24,9 @@ env:
 jobs:
   # Runs for forks without access to repository secrets
   build_test_fork:
+    permissions:
+      contents: read
+      pull-requests: write # git-dirty-check comments on the PR
     if: github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -97,6 +95,9 @@ jobs:
 
   # Runs for forks to test docker image is building
   build_image_fork:
+    permissions:
+      contents: read
+      packages: read # log in to GHCR; nothing is pushed
     if: github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -119,6 +120,9 @@ jobs:
   # Runs for people with write access to the repository
   # that have access to the secrets
   build_test:
+    permissions:
+      contents: read
+      pull-requests: write # git-dirty-check comments on the PR
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -200,6 +204,8 @@ jobs:
           codecov-token: ${{ secrets.CODECOV_TOKEN }}
 
   integration_test:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -416,6 +422,10 @@ jobs:
           codecov-token: ${{ secrets.CODECOV_TOKEN }}
 
   image_scan:
+    permissions:
+      contents: read
+      packages: read # log in to GHCR; nothing is pushed
+      pull-requests: write # image-scan comments on the PR
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -447,6 +457,9 @@ jobs:
           image_ref: ${{ steps.docker_build.outputs.image_ref }}${{ matrix.docker_build_target != '' && format('-{0}', matrix.docker_build_target) || '' }}
 
   build_push_image:
+    permissions:
+      contents: read
+      packages: write # push the image to GHCR
     # This is a limitation of GitHub. Only organization members can push to GitHub Container Registry
     # For now, we will disable the push to the GitHub Container Registry for external contributors
     if: github.event.pull_request.head.repo.full_name == github.repository
